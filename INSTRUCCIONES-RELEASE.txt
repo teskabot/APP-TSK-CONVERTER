@@ -15,16 +15,21 @@ sobrescribirlo.
 
 FORMATOS
 --------
-Imagenes de entrada: PNG, WEBP, JPEG/JPG, TIFF/TIF, SVG y archivos RAW
-(CR2, NEF, ARW, DNG, RAF, ORF y RW2).
+Todo viene incluido en el instalador: no hace falta instalar nada mas.
+
+Imagenes de entrada: JPEG/JPG, PNG, HEIC/HEIF (fotos de iPhone), WEBP,
+TIFF, GIF, BMP, ICO, TGA, SVG y RAW de camara (CR2, NEF, ARW, DNG, RAF, ORF,
+RW2, PEF, SRW y otros). En Windows tambien AVIF.
 Salidas de imagen: PNG, WEBP, JPEG y TIFF.
 
-Audio de entrada: WEBM, MP3, WAV, FLAC, AAC, M4A, OGG y OPUS.
+Audio de entrada: MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, WEBM, AIFF, CAF, WMA,
+APE, WavPack, AC3, AMR y otros.
 Salidas de audio: WEBM (Opus), MP3, WAV, FLAC, AAC, M4A y OGG.
-Tambien puede extraer el audio de videos MP4, MOV, MKV, AVI y M4V.
+Tambien extrae el audio de videos MP4, MOV, MKV, AVI, WMV, FLV, 3GP, MPG, TS y
+otros.
 
-HEIC/HEIF: esta version incluye soporte completo para archivos HEIC y HEIF
-(el formato de foto de iPhone y iPad). No requiere instalar nada adicional.
+HEIC/HEIF: incluye soporte completo para archivos HEIC y HEIF (el formato de
+foto de iPhone y iPad). No requiere instalar nada adicional.
 
 Algunos formatos aplican compresion con perdida y otros no admiten todos los
 metadatos, perfiles de color o caracteristicas del archivo original. La

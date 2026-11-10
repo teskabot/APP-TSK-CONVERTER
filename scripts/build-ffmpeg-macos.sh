@@ -132,22 +132,27 @@ FFMPEG="$(download_and_unpack \
     --extra-ldflags="$LDFLAGS" \
     --enable-gpl \
     --disable-nonfree \
-    --disable-everything \
     --disable-autodetect \
     --disable-shared \
     --enable-static \
     --enable-ffmpeg \
     --enable-ffprobe \
-    --enable-protocol=file \
-    --enable-demuxer=wav,flac,mp3,ogg,matroska,mov,aac \
-    --enable-muxer=wav,flac,mp3,ogg,webm,ipod,adts \
-    --enable-decoder=pcm_*,flac,mp3*,aac*,alac,opus,vorbis,libopus,libvorbis,mjpeg,png \
-    --enable-encoder=pcm_*,flac,aac,libopus,libmp3lame,libvorbis,mjpeg,png \
-    --enable-parser=aac,flac,mpegaudio,opus,vorbis,mjpeg,png \
+    --disable-ffplay \
+    --disable-doc \
+    --disable-network \
+    --disable-avdevice \
+    --disable-devices \
+    --disable-hwaccels \
+    --disable-protocols \
+    --enable-protocol=file,pipe \
+    --disable-encoders \
+    --enable-encoder='pcm_*,flac,aac,alac,libopus,libmp3lame,libvorbis,mjpeg,png' \
+    --disable-muxers \
+    --enable-muxer=wav,flac,mp3,ogg,opus,webm,matroska,ipod,mp4,mov,adts \
     --enable-libopus \
     --enable-libmp3lame \
-    --enable-libvorbis \
-    --enable-filter=aresample,aformat,anull
+    --enable-libvorbis
+  # Entrada: TODOS los demuxers, decoders y parsers nativos (WMA, APE, AIFF, AVI, FLV...).
   make -j"$JOBS"
 )
 
@@ -155,6 +160,8 @@ OUT="$ROOT/src-tauri/binaries"
 mkdir -p "$OUT"
 install -m 755 "$FFMPEG/ffmpeg" "$OUT/ffmpeg-$SUFFIX"
 install -m 755 "$FFMPEG/ffprobe" "$OUT/ffprobe-$SUFFIX"
+# Marca de versión: release-macos.sh recompila los ffmpeg viejos que solo abrían 7 formatos.
+touch "$OUT/ffmpeg-$SUFFIX.inputs-v2"
 
 for binary in "$OUT/ffmpeg-$SUFFIX" "$OUT/ffprobe-$SUFFIX"; do
   if ! lipo "$binary" -verify_arch "$ARCH"; then

@@ -29,7 +29,10 @@ const SVG_MAX_SIDE: f32 = 8192.0; // ...y como mucho este
 const WEBP_MAX_SIDE: u32 = 16383;
 const JPEG_MAX_SIDE: u32 = 65535;
 const JPEG_EXIF_MAX: usize = 65_000; // un segmento APP1 no pasa de ~64 KB
-const RAW_EXT: &[&str] = &["cr2", "nef", "arw", "dng", "raf", "orf", "rw2"];
+pub const RAW_EXT: &[&str] = &[
+    "cr2", "crw", "nef", "nrw", "arw", "srf", "sr2", "dng", "raf", "orf", "rw2", "pef", "srw", "mrw", "erf",
+    "kdc", "dcr", "mef", "mos", "iiq", "3fr", "ari",
+];
 
 // ───────────────────────── Detección ─────────────────────────
 
@@ -40,6 +43,11 @@ pub enum Src {
     Webp,
     Tiff,
     Heic,
+    Avif,
+    Gif,
+    Bmp,
+    Ico,
+    Tga,
     Svg,
     Raw,
 }
@@ -47,7 +55,7 @@ pub enum Src {
 impl Src {
     /// Origen con pérdida: convertirlo a un formato sin pérdida no recupera calidad.
     fn is_lossy(self) -> bool {
-        matches!(self, Src::Jpeg | Src::Heic)
+        matches!(self, Src::Jpeg | Src::Heic | Src::Avif)
     }
     fn label(self) -> &'static str {
         match self {
@@ -56,6 +64,11 @@ impl Src {
             Src::Webp => "WEBP",
             Src::Tiff => "TIFF",
             Src::Heic => "HEIC",
+            Src::Avif => "AVIF",
+            Src::Gif => "GIF",
+            Src::Bmp => "BMP",
+            Src::Ico => "ICO",
+            Src::Tga => "TGA",
             Src::Svg => "SVG",
             Src::Raw => "RAW",
         }
@@ -87,8 +100,18 @@ pub fn detect(path: &Path, ext: &str) -> Option<Src> {
         Some(Src::Webp)
     } else if h.starts_with(b"II*\0") || h.starts_with(b"MM\0*") {
         Some(Src::Tiff)
+    } else if n >= 12 && &h[4..8] == b"ftyp" && matches!(&h[8..12], b"avif" | b"avis") {
+        Some(Src::Avif)
     } else if n >= 12 && &h[4..8] == b"ftyp" && is_heif_brand(&h[8..12]) {
         Some(Src::Heic)
+    } else if h.starts_with(b"GIF87a") || h.starts_with(b"GIF89a") {
+        Some(Src::Gif)
+    } else if h.starts_with(b"BM") {
+        Some(Src::Bmp)
+    } else if h.starts_with(&[0, 0, 1, 0]) {
+        Some(Src::Ico)
+    } else if ext == "tga" {
+        Some(Src::Tga) // TGA no tiene firma al principio
     } else if ext == "svg" {
         Some(Src::Svg)
     } else {
@@ -509,6 +532,10 @@ fn decode_common(path: &Path, src: Src) -> Result<Decoded, ConvertError> {
         let fmt = match src {
             Src::Png => image::ImageFormat::Png,
             Src::Jpeg => image::ImageFormat::Jpeg,
+            Src::Gif => image::ImageFormat::Gif, // GIF animado: se toma el primer cuadro
+            Src::Bmp => image::ImageFormat::Bmp,
+            Src::Ico => image::ImageFormat::Ico,
+            Src::Tga => image::ImageFormat::Tga,
             _ => image::ImageFormat::Tiff,
         };
         let mut rd = image::io::Reader::with_format(std::io::Cursor::new(&data), fmt);
@@ -667,7 +694,7 @@ fn decode_raw(path: &Path, want16: bool) -> Result<Decoded, ConvertError> {
 
 fn decode(path: &Path, src: Src, want16: bool) -> Result<Decoded, ConvertError> {
     let mut d = match src {
-        Src::Heic => decode_heic(path)?,
+        Src::Heic | Src::Avif => decode_heic(path)?,
         Src::Svg => decode_svg(path)?,
         Src::Raw => decode_raw(path, want16)?,
         _ => decode_common(path, src)?,
@@ -675,7 +702,7 @@ fn decode(path: &Path, src: Src, want16: bool) -> Result<Decoded, ConvertError> 
     if let Some(exif) = d.meta.exif.as_mut() {
         let o = exif_orientation(exif);
         // HEIC: libheif ya aplicó el giro; en el resto lo aplicamos nosotros.
-        if src != Src::Heic && (2..=8).contains(&o) {
+        if !matches!(src, Src::Heic | Src::Avif) && (2..=8).contains(&o) {
             let r = std::mem::replace(&mut d.r, Raster::empty());
             d.r = r.apply_orientation(o);
         }
@@ -1224,6 +1251,25 @@ d = np.abs(a - b); print(d.max(), d.mean())
         match convert(&j, &out)? {
             Outcome::Converted { mode, warnings, .. } => Ok((out, mode, warnings)),
             Outcome::Skipped => panic!("omitido"),
+        }
+    }
+
+    #[test]
+    fn gif_bmp_ico_tga_se_detectan_y_convierten() {
+        let d = work("legacy");
+        let img = image::RgbaImage::from_fn(16, 8, |x, y| image::Rgba([x as u8 * 15, y as u8 * 30, 99, 255]));
+        for (ext, fmt) in [
+            ("gif", image::ImageFormat::Gif),
+            ("bmp", image::ImageFormat::Bmp),
+            ("ico", image::ImageFormat::Ico),
+            ("tga", image::ImageFormat::Tga),
+        ] {
+            let src = d.join(format!("a.{ext}"));
+            img.save_with_format(&src, fmt).unwrap();
+            assert!(detect(&src, ext).is_some(), "{ext} no se detectó");
+            let (out, _, _) = run(&src, &d, "png", QualityPreset::Lossless).unwrap();
+            let back = image::open(&out).unwrap();
+            assert_eq!((back.width(), back.height()), (16, 8), "{ext}");
         }
     }
 

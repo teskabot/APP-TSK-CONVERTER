@@ -4,14 +4,21 @@ use std::path::Path;
 use walkdir::WalkDir;
 
 const IMAGE_EXT: &[&str] = &[
-    "png", "webp", "jpg", "jpeg", "heic", "heif", "tif", "tiff", "svg", "cr2", "nef", "arw", "dng", "raf", "orf", "rw2",
+    "png", "webp", "jpg", "jpeg", "jpe", "jfif", "heic", "heif", "hif", "avif", "tif", "tiff", "gif", "bmp", "dib",
+    "ico", "tga", "svg",
 ];
-const AUDIO_EXT: &[&str] = &["webm", "mp3", "wav", "flac", "aac", "m4a", "ogg", "opus"];
-const VIDEO_EXT: &[&str] = &["mp4", "mov", "mkv", "avi", "m4v"];
+const AUDIO_EXT: &[&str] = &[
+    "webm", "mp3", "wav", "flac", "aac", "m4a", "ogg", "oga", "opus", "aif", "aiff", "aifc", "caf", "wma", "alac",
+    "ape", "wv", "mka", "ac3", "eac3", "dts", "amr", "mp2", "mpc", "spx", "tta", "au", "snd", "m4b", "3ga",
+];
+const VIDEO_EXT: &[&str] = &[
+    "mp4", "mov", "mkv", "avi", "m4v", "wmv", "asf", "flv", "f4v", "3gp", "3g2", "ts", "mts", "m2ts", "mpg", "mpeg",
+    "vob", "ogv", "divx", "mxf",
+];
 
 fn classify(path: &Path) -> Option<(MediaKind, bool, String)> {
     let ext = path.extension()?.to_str()?.to_lowercase();
-    if IMAGE_EXT.contains(&ext.as_str()) {
+    if IMAGE_EXT.contains(&ext.as_str()) || crate::engine::raster::RAW_EXT.contains(&ext.as_str()) {
         Some((MediaKind::Image, false, ext))
     } else if AUDIO_EXT.contains(&ext.as_str()) {
         Some((MediaKind::Audio, false, ext))

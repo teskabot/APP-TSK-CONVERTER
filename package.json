@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "tauri": "tauri",
-    "sidecar": "node scripts/dev-sidecar.mjs",
-    "dev:heic": "tauri dev -- --features heic",
-    "build:heic": "tauri build -- --features heic",
+    "sidecar": "node scripts/fetch-ffmpeg.mjs",
+    "setup": "node scripts/fetch-ffmpeg.mjs && node scripts/setup-heic.mjs",
+    "dev:noheic": "tauri dev -- --no-default-features",
+    "release": "node scripts/release.mjs",
     "release:mac": "bash scripts/release-macos.sh"
   },
   "dependencies": {

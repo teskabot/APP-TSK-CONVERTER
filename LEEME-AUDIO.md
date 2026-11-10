@@ -2,7 +2,7 @@
 
 ## Primer arranque (desarrollo)
     npm install
-    npm run sidecar     # copia tu ffmpeg/ffprobe a src-tauri/binaries/
+    npm run setup       # FFmpeg autónomo + libheif (ver abajo y LEEME-IMAGENES.md)
     npm run tauri dev
 
 ## Probar el motor sin la app
@@ -25,39 +25,28 @@
 - Carátula: solo MP3, M4A y FLAC. Etiquetas: AAC suelto (ADTS) no admite.
 - M4A: conserva carátula y etiquetas estándar, pero no las personalizadas.
 
-## Para publicar: FFmpeg propio
-No uses un ffmpeg de sistema: puede depender de bibliotecas que no estén instaladas
-en los equipos de tus usuarios. El script `scripts/build-ffmpeg-arm64.sh` compila
-sidecars ARM64 desde una Mac Intel usando el SDK de macOS y los instala en
-`src-tauri/binaries/`. Necesita Xcode Command Line Tools, `pkg-config`, `curl`,
-`tar` y `make`.
+## Para publicar: FFmpeg autónomo
+Nunca copies el ffmpeg del sistema: los builds "shared" (como `C:fmpegin`, de 550 KB) dependen de
+`avcodec-*.dll` y demás, que **no** se empaquetan y en otra PC el audio falla.
+`scripts/fetch-ffmpeg.mjs` (`npm run sidecar`) deja binarios que no dependen de nada:
 
-**Licencia:** la configuración abajo activa `libmp3lame`. LAME es GPL, por lo que
-FFmpeg requiere `--enable-gpl` y el binario resultante es GPL, no LGPL-only.
-Si distribuyes ese binario, revisa y cumple las obligaciones de GPL, incluida la
-forma de ofrecer el código fuente correspondiente. Para mantener FFmpeg bajo
-LGPL habría que quitar LAME y `libmp3lame` (y cambiar la funcionalidad de salida
-MP3 de la aplicación).
+- **Windows**: descarga el build estático GPL de FFmpeg-Builds (n8.1) y comprueba que no importe DLLs de FFmpeg.
+- **macOS**: `scripts/release-macos.sh` compila con `scripts/build-ffmpeg-macos.sh <arm64|x86_64>` y une ambos
+  con `lipo` en `*-universal-apple-darwin`. Recompila si falta la marca `ffmpeg-<triple>.inputs-v2` (los ffmpeg
+  anteriores solo abrían 7 formatos). Rechaza binarios que dependan de Homebrew.
+  Acepta como entrada todos los demuxers/decoders nativos de FFmpeg; codifica solo lo que ofrece la app.
 
-El script se ejecuta desde cualquier directorio:
+**Licencia:** ambos builds incluyen `libmp3lame`, por lo que FFmpeg es **GPL**. Si distribuyes la app,
+cumple las obligaciones de la GPL (incluido ofrecer el código fuente correspondiente de FFmpeg).
+libheif (LGPL-3) va enlazada estática: la LGPL pide permitir re-enlazar la app con otra versión de libheif.
 
-    bash scripts/build-ffmpeg-arm64.sh
+## Generar los instaladores
+Un solo comando en cada sistema (instala lo que falte la primera vez):
 
-Descarga las fuentes oficiales de Ogg, Opus, LAME, Vorbis y FFmpeg; compila las
-bibliotecas estáticas para Apple Silicon y comprueba que los ejecutables
-resultantes sean ARM64 y no dependan de rutas de Homebrew.
+    npm run release
 
-El script activa `--enable-gpl` porque incluye LAME. Los selectores de codecs
-usados son:
+- Windows → `src-tauri/target/release/bundle/nsis/` (y `msi/`)
+- macOS → `src-tauri/target/universal-apple-darwin/release/bundle/dmg/` (un .dmg para Intel y Apple Silicon)
 
-    --enable-protocol=file
-    --enable-demuxer=wav,flac,mp3,ogg,matroska,mov,aac
-    --enable-muxer=wav,flac,mp3,ogg,webm,ipod,adts
-    --enable-decoder=pcm_*,flac,mp3*,aac*,alac,opus,vorbis,libopus,libvorbis,mjpeg,png
-    --enable-encoder=pcm_*,flac,aac,libopus,libmp3lame,libvorbis,mjpeg,png
-    --enable-parser=aac,flac,mpegaudio,opus,vorbis,mjpeg,png
-    --enable-libopus --enable-libmp3lame --enable-libvorbis
-    --enable-filter=aresample,aformat,anull
-
-Revisa la lista contra `cargo test`: si falta algo, FFmpeg lo dirá como
-"Unknown encoder/decoder".
+Requisitos de la máquina que compila: Node, Rust (rustup), Git y, en Windows, Visual Studio Build Tools (C++);
+en macOS, Xcode Command Line Tools y `pkg-config` (`brew install pkgconf`).

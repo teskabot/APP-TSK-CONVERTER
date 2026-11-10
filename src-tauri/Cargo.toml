@@ -24,7 +24,7 @@ thiserror = "1"
 uuid = { version = "1", features = ["v4"] }
 
 # --- motor de imágenes ---
-image = { version = "0.24.9", default-features = false, features = ["png", "jpeg", "tiff"] }
+image = { version = "0.24.9", default-features = false, features = ["png", "jpeg", "tiff", "gif", "bmp", "ico", "tga"] }
 img-parts = "0.3"        # ICC y EXIF en JPEG/PNG/WebP sin recodificar
 mozjpeg = "0.10"         # salida JPEG
 webp = "0.3"             # entrada y salida WebP (libwebp)
@@ -36,7 +36,10 @@ imagepipe = "0.5"        # RAW de entrada: revelado básico (CR2, NEF, ARW, DNG.
 libheif-rs = { version = "2", default-features = false, features = ["v1_17"], optional = true }
 
 [features]
-default = []   # HEIC necesita libheif nativa: se activa con --features heic (ver LEEME-IMAGENES.md)
+# HEIC/AVIF va SIEMPRE en el instalador: si falta libheif la compilación falla en vez de
+# publicar una app que no abre HEIC. Instalar libheif: scripts/setup-heic.(ps1|sh).
+# Para desarrollar sin libheif: `npm run dev:noheic`.
+default = ["heic"]
 heic = ["dep:libheif-rs"]
 
 [profile.release]

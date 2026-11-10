@@ -34,8 +34,8 @@ export const PRESETS: { value: QualityPreset; label: string }[] = [
 ];
 
 export const SUPPORTED_SUMMARY = {
-  image: "PNG, WEBP, JPEG, HEIC, TIFF, SVG, RAW",
-  audio: "WEBM, MP3, WAV, FLAC, AAC, M4A, OGG y audio de video",
+  image: "JPEG, PNG, HEIC, AVIF, WEBP, TIFF, GIF, BMP, SVG, RAW…",
+  audio: "MP3, WAV, FLAC, M4A, AAC, OGG, AIFF, WMA… y audio de cualquier video",
 };
 
 export function isLossy(kind: MediaKind, format: string) {

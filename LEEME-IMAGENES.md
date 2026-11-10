@@ -34,29 +34,30 @@ la imagen se vea igual en visores que ignoran EXIF. Un perfil ICC que no es RGB 
 - **SVG**: se rasteriza con lado mayor entre 2048 y 8192 px (constantes `SVG_MIN_SIDE`/`SVG_MAX_SIDE`) y se avisa del tamaño.
 - **RAW** (CR2, NEF, ARW, DNG, RAF, ORF, RW2): revelado básico con `imagepipe`. **No se transfieren los metadatos EXIF** (se avisa).
   Cuerpos de cámara no reconocidos dan "Formato no compatible".
-- **HEIC**: solo entrada. 8 y 10 bits, con perfil ICC y EXIF. Para guardar, usa WEBP.
+- **HEIC / AVIF**: solo entrada. 8 y 10 bits, con perfil ICC y EXIF. Para guardar, usa WEBP.
 
-## HEIC: es opcional en la compilación
-HEIC usa la biblioteca nativa **libheif ≥ 1.17**. Sin ella el proyecto compila igual y los HEIC fallan con un mensaje claro.
-Para activarlo:
+## HEIC y AVIF: siempre incluidos
+HEIC se decodifica con **libheif + libde265 enlazadas estáticas** dentro del ejecutable: el usuario final no
+instala nada. Sin x265: decodificar no necesita el codificador HEVC (GPL y con patentes).
 
-    # macOS
-    brew install libheif pkg-config
-    # Windows (vcpkg)
-    vcpkg install libheif:x64-windows-static-md   # y exporta VCPKG_ROOT
-    # Linux
-    sudo apt install libheif-dev
+- **Windows**: `scripts/setup-heic.mjs` instala libheif con vcpkg (incluye dav1d, así que también abre **AVIF**).
+- **macOS**: `scripts/build-libheif-static.sh` (lo llama `release-macos.sh`) compila una libheif universal solo con
+  libde265. **AVIF todavía no funciona en Mac**: haría falta agregar dav1d a ese script.
 
-    npm run dev:heic        # desarrollo
-    npm run build:heic      # instalador
+La feature `heic` está activa por defecto, así que `tauri build` **falla** si falta libheif en vez de publicar
+una app que no abre HEIC. En Windows, para prepararla (una vez por máquina; usa vcpkg en `~/vcpkg` o `$VCPKG_ROOT`):
 
-Para publicar, enlaza libheif **estática** (así el usuario no necesita instalar nada) y con libde265 solamente:
-decodificar no requiere el codificador HEVC (x265), que es GPL y con patentes.
+    node scripts/setup-heic.mjs     # o: npm run setup (también trae FFmpeg)
+
+Esto escribe `src-tauri/.cargo/config.toml` con las rutas, así que después basta `npm run tauri dev`.
+Para desarrollar sin libheif: `npm run dev:noheic`.
+
+Otras entradas por `image-rs`: GIF (primer cuadro), BMP, ICO, TGA.
 
 ## Pruebas
     cd src-tauri
-    cargo test --lib engine::raster                 # sin HEIC
-    cargo test --lib engine::raster --features heic # con HEIC
+    cargo test --lib engine::raster                         # con HEIC
+    cargo test --lib engine::raster --no-default-features   # sin libheif
 
 Las pruebas de integración generan imágenes e inspeccionan los resultados con **Python + Pillow + numpy**
 (independiente de este código); si no están instalados, se omiten. El de HEIC usa `heif-enc` si existe.

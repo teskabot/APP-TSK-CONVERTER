@@ -17,8 +17,8 @@ depends_on_homebrew() { otool -L "$1" | tail -n +2 | grep -qE '/(usr/local|opt/h
 # 2. ffmpeg/ffprobe autónomos para cada arquitectura
 for pair in "arm64 aarch64-apple-darwin" "x86_64 x86_64-apple-darwin"; do
   set -- $pair
-  if [[ ! -f "$BIN/ffmpeg-$2" ]] || depends_on_homebrew "$BIN/ffmpeg-$2" || depends_on_homebrew "$BIN/ffprobe-$2"; then
-    echo "ffmpeg $1 falta o depende de Homebrew: se compila uno autónomo."
+  if [[ ! -f "$BIN/ffmpeg-$2" || ! -f "$BIN/ffmpeg-$2.inputs-v2" ]] || depends_on_homebrew "$BIN/ffmpeg-$2" || depends_on_homebrew "$BIN/ffprobe-$2"; then
+    echo "ffmpeg $1 falta, es de una versión anterior o depende de Homebrew: se compila uno autónomo."
     "$ROOT/scripts/build-ffmpeg-macos.sh" "$1"
   fi
 done

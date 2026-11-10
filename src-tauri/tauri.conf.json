@@ -43,6 +43,11 @@
     "resources": {
       "../AVISOS-DE-TERCEROS.md": "AVISOS-DE-TERCEROS.md",
       "../licencias/*": "licencias/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
     }
   }
 }
