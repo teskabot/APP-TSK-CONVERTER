@@ -40,21 +40,21 @@ if (!existsSync(exe)) {
     : run("bash", [join(VCPKG, "bootstrap-vcpkg.sh"), "-disableMetrics"]);
 }
 
-const triplets = ["x64-windows-static-md"];
-for (const t of triplets) {
-  console.log(`\nInstalando ${PKG} para ${t} (la primera vez tarda varios minutos)…`);
-  run(exe, ["install", `${PKG}:${t}`, `--overlay-triplets=${TRIPLETS}`, "--clean-after-build"]);
-}
+// Todo estático, incluido el runtime de C/C++: la app no necesita el Visual C++ Redistributable.
+const TRIPLET = "x64-windows-static";
+console.log(`\nInstalando ${PKG} para ${TRIPLET} (la primera vez tarda varios minutos)…`);
+run(exe, ["install", `${PKG}:${TRIPLET}`, `--overlay-triplets=${TRIPLETS}`, "--clean-after-build"]);
 
-// Variables que leen los build scripts de libheif-sys (vcpkg-rs en Windows, pkg-config en macOS).
+// Variables que lee el build script de libheif-sys (vcpkg-rs).
 const q = (s) => JSON.stringify(s.replaceAll("\\", "/"));
-const env = { VCPKG_ROOT: q(VCPKG), VCPKGRS_TRIPLET: q("x64-windows-static-md") };
+const env = { VCPKG_ROOT: q(VCPKG), VCPKGRS_TRIPLET: q(TRIPLET) };
 const cfgDir = join(ROOT, "src-tauri", ".cargo");
 mkdirSync(cfgDir, { recursive: true });
 writeFileSync(
   join(cfgDir, "config.toml"),
   "# Generado por scripts/setup-heic.mjs (rutas de esta máquina; no se sube a git)\n[env]\n" +
     Object.entries(env).map(([k, v]) => `${k} = ${v}`).join("\n") +
-    "\n",
+    // CRT estático en toda la app (Rust + libheif/libde265 en C++): sin MSVCP140.dll ni VCRUNTIME140.dll.
+    '\n\n[target.x86_64-pc-windows-msvc]\nrustflags = ["-C", "target-feature=+crt-static"]\n',
 );
 console.log(`\n✓ libheif lista. Configuración escrita en src-tauri/.cargo/config.toml`);

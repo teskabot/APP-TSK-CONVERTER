@@ -143,3 +143,41 @@ pub fn convert_one(
         MediaKind::Image => raster::convert(job, &target),
     }
 }
+
+#[cfg(test)]
+mod lote_real {
+    use super::*;
+    use crate::models::QualityPreset;
+
+    /// Prueba manual con archivos reales, igual que la app: escanear y convertir todo.
+    ///   CONVERSOR_PRUEBAS=<carpeta> cargo test --lib lote_real -- --ignored --nocapture
+    /// Las salidas van a <carpeta>/../salida. FFmpeg se toma del PATH (o junto al ejecutable).
+    #[test]
+    #[ignore]
+    fn convertir_carpeta() {
+        let Some(dir) = std::env::var_os("CONVERSOR_PRUEBAS").map(PathBuf::from) else { return };
+        let out = dir.parent().unwrap().join("salida");
+        let _ = std::fs::remove_dir_all(&out);
+        std::fs::create_dir_all(&out).unwrap();
+        begin_batch();
+        let mut fallos = 0;
+        for item in crate::commands::scan::scan_paths(vec![dir]) {
+            let targets: &[&str] = match item.kind {
+                MediaKind::Image => &["jpeg", "png", "webp"],
+                MediaKind::Audio => &["mp3", "flac", "m4a"],
+            };
+            for t in targets {
+                let job = JobSpec { item: item.clone(), target_format: t.to_string(), preset: QualityPreset::Balanced };
+                match convert_one(&job, &out, ConflictPolicy::Rename) {
+                    Ok(Outcome::Converted { warnings, .. }) => println!("OK    {:<28} → {t:<5} {warnings:?}", item.name),
+                    Ok(Outcome::Skipped) => println!("OMIT  {:<28} → {t}", item.name),
+                    Err(e) => {
+                        fallos += 1;
+                        println!("FALLO {:<28} → {t:<5} {}", item.name, e.to_user_message());
+                    }
+                }
+            }
+        }
+        assert_eq!(fallos, 0, "hubo conversiones fallidas");
+    }
+}
