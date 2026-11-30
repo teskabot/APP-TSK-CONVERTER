@@ -1,0 +1,49 @@
+# Instalador de macOS (.dmg universal: Intel + Apple Silicon).
+# Se lanza a mano (Actions → Instalador macOS → Run workflow) o con una etiqueta v*.
+name: Instalador macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Herramientas
+        run: |
+          brew install nasm ninja pkgconf
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - name: Compilar
+        run: npm run release:mac
+      - name: Probar FFmpeg y que la app abra
+        run: |
+          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/Conversor.app
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          printf 'P6\n2 2\n255\n\1\2\3\4\5\6\7\10\11\12\13\14' > "$RUNNER_TEMP/a.ppm"
+          "$APP/Contents/MacOS/ffprobe" -v error -show_streams "$RUNNER_TEMP/a.ppm" | grep -q 'width=2'
+          n=$("$APP/Contents/MacOS/ffmpeg" -nostdin -v error -i "$RUNNER_TEMP/a.ppm" -frames:v 1 -pix_fmt rgb24 -c:v rawvideo -f rawvideo pipe:1 | wc -c)
+          [ "$n" -eq 12 ]
+          "$APP/Contents/MacOS/ffmpeg" -hide_banner -decoders | grep -E ' (exr|psd|jpeg2000|png) '
+          "$APP/Contents/MacOS/conversor" & pid=$!
+          sleep 12
+          kill -0 $pid
+          screencapture -x "$RUNNER_TEMP/ventana.png" || true
+          kill $pid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conversor-macos
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            ${{ runner.temp }}/ventana.png
+          if-no-files-found: error

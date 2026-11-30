@@ -1,4 +1,4 @@
-CONVERSOR - VERSION 0.1.0
+CONVERSOR - VERSION 1.0.0
 
 DESCRIPCION
 -----------
@@ -17,9 +17,10 @@ FORMATOS
 --------
 Todo viene incluido en el instalador: no hace falta instalar nada mas.
 
-Imagenes de entrada: JPEG/JPG, PNG, HEIC/HEIF (fotos de iPhone), WEBP,
-TIFF, GIF, BMP, ICO, TGA, SVG y RAW de camara (CR2, NEF, ARW, DNG, RAF, ORF,
-RW2, PEF, SRW y otros). En Windows tambien AVIF.
+Imagenes de entrada: JPEG/JPG, PNG, HEIC/HEIF (fotos de iPhone), WEBP, TIFF,
+GIF, BMP, ICO, TGA, SVG/SVGZ, PSD/PSB, JPEG 2000 (JP2, J2K), EXR, HDR, QOI, DDS,
+PCX, PPM/PGM/PBM/PNM/PAM, SGI, DPX, XBM, XPM y RAW de camara (CR2, CR3, NEF, ARW,
+DNG, RAF, ORF, RW2, PEF, SRW, X3F, GPR y otros). En Windows tambien AVIF y JPEG XL.
 Salidas de imagen: PNG, WEBP, JPEG y TIFF.
 
 Audio de entrada: MP3, WAV, FLAC, AAC, M4A, OGG, OPUS, WEBM, AIFF, CAF, WMA,
@@ -27,6 +28,14 @@ APE, WavPack, AC3, AMR y otros.
 Salidas de audio: WEBM (Opus), MP3, WAV, FLAC, AAC, M4A y OGG.
 Tambien extrae el audio de videos MP4, MOV, MKV, AVI, WMV, FLV, 3GP, MPG, TS y
 otros.
+
+Los archivos sin extension o con una extension desconocida se reconocen por su
+contenido. Lo que no es imagen, audio ni video (documentos, programas,
+comprimidos) queda afuera, y la aplicacion dice cual y por que.
+
+Si no se puede revelar un RAW, se usa la foto JPEG que trae adentro. De los WEBP
+y GIF animados se toma el primer cuadro. PSD, EXR, HDR y otros formatos poco
+comunes se convierten sin perfil de color ni metadatos.
 
 HEIC/HEIF: incluye soporte completo para archivos HEIC y HEIF (el formato de
 foto de iPhone y iPad). No requiere instalar nada adicional.
@@ -37,34 +46,34 @@ aplicacion muestra avisos cuando detecta limitaciones durante la conversion.
 
 INSTALACION EN WINDOWS
 ----------------------
-Descarga el instalador x64 desde la seccion Assets del release. Puedes elegir:
+Descarga el instalador x64 desde la seccion Assets del release. Podes elegir:
 
-- Conversor_0.1.0_x64-setup.exe (recomendado): ejecuta el instalador y sigue
+- Conversor_1.0.0_x64-setup.exe (recomendado): ejecuta el instalador y segui
   las instrucciones en pantalla.
-- Conversor_0.1.0_x64_en-US.msi: abre el paquete MSI y completa el asistente.
+- Conversor_1.0.0_x64_en-US.msi: abre el paquete MSI y completa el asistente.
 
 Esta aplicacion no esta firmada digitalmente. Windows puede mostrar una alerta
 de Microsoft Defender SmartScreen o indicar que el editor es desconocido. Si
-descargaste el instalador desde el release oficial y quieres continuar, elige
+descargaste el instalador desde el release oficial y queres continuar, elegi
 "Mas informacion" y luego "Ejecutar de todas formas". Si Windows muestra una
 confirmacion adicional, revisa el nombre del archivo antes de aceptarla.
 
 INSTALACION EN macOS
 --------------------
-Descarga el archivo Conversor_0.1.0_universal.dmg desde la seccion Assets del
+Descarga el archivo Conversor_1.0.0_universal.dmg desde la seccion Assets del
 release. Es compatible con Macs Intel y Apple Silicon. Abre el .dmg y arrastra
 Conversor a la carpeta Aplicaciones. Luego abre la app desde Aplicaciones.
 
-La aplicacion no esta firmada ni notarizada por Apple. macOS puede indicar que
+La aplicacion no tiene firma de desarrollador ni esta notarizada por Apple. macOS puede indicar que
 no se puede verificar el desarrollador o impedir el primer inicio. Para abrirla
 si descargaste el archivo del release oficial:
 
 1. En Finder, abre Aplicaciones.
-2. Haz Control-clic (o clic derecho) sobre Conversor y selecciona "Abrir".
-3. En el aviso de seguridad, selecciona "Abrir" para confirmar.
+2. Hace Control-clic (o clic derecho) sobre Conversor y elegi "Abrir".
+3. En el aviso de seguridad, elegi "Abrir" para confirmar.
 
-Si no aparece esa opcion, intenta abrir la app una vez y luego ve a Ajustes del
-Sistema > Privacidad y seguridad. En la seccion de seguridad, selecciona
+Si no aparece esa opcion, intenta abrir la app una vez y luego anda a Ajustes del
+Sistema > Privacidad y seguridad. En la seccion de seguridad, elegi
 "Abrir igualmente" junto al aviso de Conversor y confirma.
 
 AVISO DE SEGURIDAD

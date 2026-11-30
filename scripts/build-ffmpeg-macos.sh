@@ -133,6 +133,7 @@ FFMPEG="$(download_and_unpack \
     --enable-gpl \
     --disable-nonfree \
     --disable-autodetect \
+    --enable-zlib \
     --disable-shared \
     --enable-static \
     --enable-ffmpeg \
@@ -161,7 +162,7 @@ mkdir -p "$OUT"
 install -m 755 "$FFMPEG/ffmpeg" "$OUT/ffmpeg-$SUFFIX"
 install -m 755 "$FFMPEG/ffprobe" "$OUT/ffprobe-$SUFFIX"
 # Marca de versión: release-macos.sh recompila los ffmpeg viejos que solo abrían 7 formatos.
-touch "$OUT/ffmpeg-$SUFFIX.inputs-v2"
+touch "$OUT/ffmpeg-$SUFFIX.inputs-v3"
 
 for binary in "$OUT/ffmpeg-$SUFFIX" "$OUT/ffprobe-$SUFFIX"; do
   if ! lipo "$binary" -verify_arch "$ARCH"; then

@@ -17,7 +17,7 @@ depends_on_homebrew() { otool -L "$1" | tail -n +2 | grep -qE '/(usr/local|opt/h
 # 2. ffmpeg/ffprobe autónomos para cada arquitectura
 for pair in "arm64 aarch64-apple-darwin" "x86_64 x86_64-apple-darwin"; do
   set -- $pair
-  if [[ ! -f "$BIN/ffmpeg-$2" || ! -f "$BIN/ffmpeg-$2.inputs-v2" ]] || depends_on_homebrew "$BIN/ffmpeg-$2" || depends_on_homebrew "$BIN/ffprobe-$2"; then
+  if [[ ! -f "$BIN/ffmpeg-$2" || ! -f "$BIN/ffmpeg-$2.inputs-v3" ]] || depends_on_homebrew "$BIN/ffmpeg-$2" || depends_on_homebrew "$BIN/ffprobe-$2"; then
     echo "ffmpeg $1 falta, es de una versión anterior o depende de Homebrew: se compila uno autónomo."
     "$ROOT/scripts/build-ffmpeg-macos.sh" "$1"
   fi
@@ -43,6 +43,8 @@ export SYSTEM_DEPS_LIBHEIF_LINK=static
 # libde265 (x86_64) detecta SSE/AVX con __builtin_cpu_supports, que vive en el
 # runtime de clang; Rust enlaza con -nodefaultlibs y no lo incluye solo.
 export CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS="-C link-arg=$(xcrun clang --print-runtime-dir)/libclang_rt.osx.a"
+# Firma ad-hoc: sin ella, Apple Silicon dice que la app descargada "está dañada".
+export APPLE_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:--}"
 cd "$ROOT"
 npx tauri build --target universal-apple-darwin --features heic
 

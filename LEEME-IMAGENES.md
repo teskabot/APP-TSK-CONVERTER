@@ -37,7 +37,7 @@ la imagen se vea igual en visores que ignoran EXIF. Un perfil ICC que no es RGB 
 - **WebP animado**: se toma el primer cuadro y se avisa.
 - **Todo lo demás** (PSD, JPEG XL, JPEG 2000, EXR, HDR, QOI, DDS, PCX, PPM, DPX...): lo decodifica FFmpeg
   (`engine/universal.rs`), sin perfil ICC ni EXIF. Los archivos con extensión desconocida se reconocen por contenido.
-  En macOS hay que recompilar FFmpeg (`rawvideo` en `build-ffmpeg-macos.sh`); sin zlib ni libjxl quedan afuera EXR comprimido y JPEG XL.
+  En macOS, FFmpeg se compila sin libjxl: JPEG XL no abre.
 - **HEIC / AVIF**: solo entrada. 8 y 10 bits, con perfil ICC y EXIF. Para guardar, usa WEBP.
 
 ## HEIC y AVIF: siempre incluidos

@@ -32,7 +32,7 @@ Nunca copies el ffmpeg del sistema: los builds "shared" (como `C:fmpegin`, de 
 
 - **Windows**: descarga el build estático GPL de FFmpeg-Builds (n8.1) y comprueba que no importe DLLs de FFmpeg.
 - **macOS**: `scripts/release-macos.sh` compila con `scripts/build-ffmpeg-macos.sh <arm64|x86_64>` y une ambos
-  con `lipo` en `*-universal-apple-darwin`. Recompila si falta la marca `ffmpeg-<triple>.inputs-v2` (los ffmpeg
+  con `lipo` en `*-universal-apple-darwin`. Recompila si falta la marca `ffmpeg-<triple>.inputs-v3` (los ffmpeg
   anteriores solo abrían 7 formatos). Rechaza binarios que dependan de Homebrew.
   Acepta como entrada todos los demuxers/decoders nativos de FFmpeg; codifica solo lo que ofrece la app.
 
