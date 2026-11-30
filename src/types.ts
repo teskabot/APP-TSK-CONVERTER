@@ -14,6 +14,16 @@ export interface MediaItem {
   sizeBytes: number;
 }
 
+export interface Rejected {
+  name: string;
+  reason: string;
+}
+
+export interface ScanResult {
+  items: MediaItem[];
+  rejected: Rejected[];
+}
+
 export interface GroupSettings {
   format: string;
   preset: QualityPreset;

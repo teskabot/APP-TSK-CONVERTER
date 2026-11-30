@@ -94,7 +94,9 @@ BSD, ISC, zlib, Unicode o CC0). Entre las principales:
 | libwebp (crate `webp`) | BSD de 3 cláusulas (libwebp) / MIT o Apache 2.0 (crate) |
 | React, React DOM, Zustand | MIT |
 | Lucide (íconos) | ISC |
-| Fuente Geist | SIL Open Font License 1.1 |
+| Fuente Geist | [SIL Open Font License 1.1](licencias/OFL-Geist.txt) |
+| Fuente Archivo | [SIL Open Font License 1.1](licencias/OFL-Archivo.txt) |
+| Fuente JetBrains Mono | [SIL Open Font License 1.1](licencias/OFL-JetBrainsMono.txt) |
 
 La lista completa de dependencias de Rust y sus versiones está en
 `src-tauri/Cargo.lock`, y la de JavaScript en `package-lock.json`. Cada

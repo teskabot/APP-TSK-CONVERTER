@@ -22,6 +22,21 @@ pub struct MediaItem {
     pub size_bytes: u64,
 }
 
+/// Archivo que no se puede convertir, con el motivo en lenguaje claro.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rejected {
+    pub name: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanResult {
+    pub items: Vec<MediaItem>,
+    pub rejected: Vec<Rejected>,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum QualityPreset {

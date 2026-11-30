@@ -41,7 +41,7 @@ fn sidecar(name: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn run<I, S>(name: &str, args: I) -> Result<Output, ConvertError>
+pub(crate) fn run<I, S>(name: &str, args: I) -> Result<Output, ConvertError>
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -59,7 +59,7 @@ where
     })
 }
 
-fn classify(stderr: &str, reading_input: bool) -> ConvertError {
+pub(crate) fn classify(stderr: &str, reading_input: bool) -> ConvertError {
     let s = stderr.to_lowercase();
     if s.contains("no such file") {
         ConvertError::Missing

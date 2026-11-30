@@ -1,9 +1,11 @@
 //! Motor de conversión.
 //!   audio.rs -> FFmpeg/ffprobe como sidecar (passthrough bit-exact, bits, tags, carátula)
+//!   universal.rs -> lo que los demás no conocen: FFmpeg reconoce y decodifica por contenido
 //!   raster.rs -> imágenes: image-rs, mozjpeg, libwebp, libheif (solo entrada), resvg, imagepipe
 
 pub mod audio;
 pub mod raster;
+pub mod universal;
 
 use crate::models::{ConflictPolicy, JobSpec, MediaKind};
 use std::collections::HashSet;
@@ -39,7 +41,7 @@ impl ConvertError {
             ConvertError::Protected => "Archivo protegido".into(),
             ConvertError::Unsupported => "Formato no compatible".into(),
             ConvertError::NoAudio => "No tiene pista de audio".into(),
-            ConvertError::EngineMissing => "Falta un componente de la app. Reinstálala".into(),
+            ConvertError::EngineMissing => "Falta un componente de la app. Reinstalala".into(),
             ConvertError::Failed(detail) => format!("Falló la conversión: {detail}"),
             ConvertError::Io(_) => "No se pudo escribir en la carpeta de destino".into(),
         }
@@ -127,6 +129,28 @@ pub(crate) fn resolve_target(job: &JobSpec, dir: &Path, policy: ConflictPolicy) 
     Some(target)
 }
 
+/// Crea la carpeta de destino y comprueba que se pueda escribir, antes de empezar el lote.
+/// El error dice qué pasó y cómo se arregla.
+pub fn prepare_output_dir(dir: &Path) -> Result<(), String> {
+    use std::io::ErrorKind as K;
+    let shown = dir.display();
+    if dir.exists() && !dir.is_dir() {
+        return Err(format!("{shown} es un archivo, no una carpeta. Elegí otra carpeta de destino."));
+    }
+    let probe = dir.join(format!(".conversor-{}.tmp", uuid::Uuid::new_v4()));
+    let result = std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&probe, b"x"));
+    let _ = std::fs::remove_file(&probe);
+    result.map_err(|e| match e.kind() {
+        K::PermissionDenied => format!("No hay permiso para escribir en {shown}. Elegí otra carpeta de destino."),
+        K::NotFound => format!("No se encontró {shown}. Conectá el disco o elegí otra carpeta de destino."),
+        K::StorageFull => format!("No queda espacio en {shown}. Liberá espacio o elegí otra carpeta de destino."),
+        K::AlreadyExists | K::NotADirectory => {
+            format!("Hay un archivo donde tendría que ir la carpeta {shown}. Elegí otra carpeta de destino.")
+        }
+        _ => format!("No se pudo usar la carpeta {shown} ({e}). Elegí otra carpeta de destino."),
+    })
+}
+
 pub fn convert_one(
     job: &JobSpec,
     output_dir: &Path,
@@ -141,6 +165,34 @@ pub fn convert_one(
     match job.item.kind {
         MediaKind::Audio => audio::convert(job, &target),
         MediaKind::Image => raster::convert(job, &target),
+    }
+}
+
+#[cfg(test)]
+mod carpeta_de_destino {
+    use super::*;
+
+    #[test]
+    fn se_crea_o_explica_por_que_no() {
+        let d = std::env::temp_dir().join(format!("conversor-destino-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let nueva = d.join("a").join("b");
+        prepare_output_dir(&nueva).unwrap();
+        assert!(nueva.is_dir());
+        assert_eq!(std::fs::read_dir(&nueva).unwrap().count(), 0, "no debe dejar archivos de prueba");
+        let archivo = d.join("archivo");
+        std::fs::write(&archivo, "x").unwrap();
+        assert!(prepare_output_dir(&archivo).unwrap_err().contains("es un archivo"));
+        assert!(prepare_output_dir(&archivo.join("x")).unwrap_err().contains("Elegí otra carpeta"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn disco_desconectado() {
+        let Some(libre) = ('D'..='Z').rev().map(|c| format!("{c}:\\")).find(|p| !Path::new(p).exists()) else { return };
+        let e = prepare_output_dir(&Path::new(&libre).join("salida")).unwrap_err();
+        assert!(e.contains("Conectá el disco"), "{e}");
     }
 }
 
@@ -161,7 +213,7 @@ mod lote_real {
         std::fs::create_dir_all(&out).unwrap();
         begin_batch();
         let mut fallos = 0;
-        for item in crate::commands::scan::scan_paths(vec![dir]) {
+        for item in crate::commands::scan::scan(vec![dir]).items {
             let targets: &[&str] = match item.kind {
                 MediaKind::Image => &["jpeg", "png", "webp"],
                 MediaKind::Audio => &["mp3", "flac", "m4a"],

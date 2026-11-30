@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BatchPanel } from "./components/BatchPanel";
 import { DropZone } from "./components/DropZone";
+import { Foot, Plate } from "./components/Plate";
 import { ProgressPanel } from "./components/ProgressPanel";
 import { listenFileDrop } from "./lib/ipc";
 import { useBatch } from "./store/useBatch";
@@ -19,10 +20,14 @@ export default function App() {
   }, []);
 
   return (
-    <main className="h-full">
-      {phase === "idle" && <DropZone hovering={hovering} />}
-      {phase === "ready" && <BatchPanel />}
-      {(phase === "running" || phase === "done") && <ProgressPanel />}
-    </main>
+    <div className="flex h-full flex-col">
+      <Plate />
+      <main className="min-h-0 flex-1">
+        {phase === "idle" && <DropZone hovering={hovering} />}
+        {phase === "ready" && <BatchPanel />}
+        {(phase === "running" || phase === "done") && <ProgressPanel />}
+      </main>
+      <Foot />
+    </div>
   );
 }

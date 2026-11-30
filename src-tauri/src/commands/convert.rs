@@ -53,7 +53,7 @@ pub async fn start_conversion(
     cancel.0.store(false, Ordering::SeqCst);
     let threads = engine::thread_count(&request.thread_profile);
     let total = request.jobs.len();
-    std::fs::create_dir_all(&request.output_dir).map_err(|e| e.to_string())?;
+    engine::prepare_output_dir(&request.output_dir)?;
     *last_output_dir.0.lock().map_err(|e| e.to_string())? = Some(request.output_dir.clone());
     let log_path = conversion_log_path();
 

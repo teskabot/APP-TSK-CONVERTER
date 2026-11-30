@@ -18,23 +18,23 @@ export function GroupCard({ kind, items }: { kind: MediaKind; items: MediaItem[]
   const lossyTarget = isLossy(kind, s.format);
 
   return (
-    <section className="rounded-lg border border-line bg-sheet">
-      <header className="flex items-baseline justify-between gap-4 px-5 pt-5">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Icon size={18} className="text-accent" aria-hidden /> {title}
+    <section className="card">
+      <header className="flex items-center justify-between gap-4 px-4 pt-4">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <Icon size={18} className="text-prod" aria-hidden /> {title}
         </h2>
-        <p className="text-sm text-muted">
-          {items.length} {items.length === 1 ? "archivo" : "archivos"}, {formatBytes(total)}
+        <p className="num text-[12px] text-ink-2">
+          {items.length} {items.length === 1 ? "archivo" : "archivos"} · {formatBytes(total)}
         </p>
       </header>
 
-      <div className="grid gap-5 px-5 py-5 sm:grid-cols-[minmax(0,12rem)_1fr]">
+      <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,12rem)_1fr]">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Convertir a</span>
+          <span className="lbl">Convertir a</span>
           <select
             value={s.format}
             onChange={(e) => setGroup(kind, { format: e.target.value })}
-            className="rounded-md border border-line bg-paper px-3 py-2 text-base"
+            className="field"
           >
             {OUTPUT_FORMATS[kind].map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
@@ -43,12 +43,12 @@ export function GroupCard({ kind, items }: { kind: MediaKind; items: MediaItem[]
         </label>
 
         <fieldset className="flex flex-col gap-1.5 text-sm">
-          <legend className="mb-1.5 font-medium">Calidad</legend>
-          <div className="inline-flex w-full overflow-hidden rounded-md border border-line bg-paper">
+          <legend className="lbl mb-1.5">Calidad</legend>
+          <div className="opts w-full">
             {PRESETS.map((p) => (
               <label
                 key={p.value}
-                className="flex-1 cursor-pointer px-3 py-2 text-center transition has-[:checked]:bg-accent has-[:checked]:text-sheet has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
+                className="opt"
               >
                 <input
                   type="radio"
@@ -63,9 +63,9 @@ export function GroupCard({ kind, items }: { kind: MediaKind; items: MediaItem[]
           </div>
         </fieldset>
 
-        <p className="text-sm text-muted sm:col-span-2">
+        <p className="text-sm text-ink-2 sm:col-span-2">
           {lossyTarget
-            ? `${s.format.toUpperCase()} siempre comprime con pérdida. “Máxima” usa la mejor calidad posible.`
+            ? `${s.format.toUpperCase()} siempre comprime con pérdida. “Máxima” usa la mejor calidad que permite.`
             : hint}
         </p>
       </div>
@@ -73,30 +73,30 @@ export function GroupCard({ kind, items }: { kind: MediaKind; items: MediaItem[]
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between border-t border-line px-5 py-3 text-sm font-medium hover:bg-paper"
+        className="flex w-full items-center justify-between cursor-pointer border-t border-ink-line px-4 py-2.5 text-sm font-medium hover:bg-paper"
       >
         Ver y ajustar archivos
-        <ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={16} className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <ul className="max-h-64 divide-y divide-line overflow-y-auto border-t border-line">
+        <ul className="max-h-64 divide-y divide-ink-line overflow-y-auto border-t border-ink-line">
           {items.map((it) => {
             const o = overrides[it.id];
             return (
-              <li key={it.id} className="flex items-center gap-3 px-5 py-2 text-sm">
+              <li key={it.id} className="flex items-center gap-3 px-4 py-1.5 text-sm">
                 <span className="min-w-0 flex-1 truncate" title={it.path}>
                   {it.name}
-                  {it.isVideo && <span className="ml-2 text-muted">(extraer audio)</span>}
+                  {it.isVideo && <span className="ml-2 text-ink-2">(extraer audio)</span>}
                 </span>
-                <span className="w-16 text-right text-muted">{formatBytes(it.sizeBytes)}</span>
+                <span className="num w-16 text-right text-[12px] text-ink-2">{formatBytes(it.sizeBytes)}</span>
                 <select
                   aria-label={`Formato de ${it.name}`}
                   value={o?.format ?? s.format}
                   onChange={(e) =>
                     setOverride(it.id, e.target.value === s.format ? null : { format: e.target.value })
                   }
-                  className={`rounded border bg-paper px-2 py-1 ${o?.format ? "border-accent" : "border-line"}`}
+                  className={`field ${o?.format ? "own" : ""}`}
                 >
                   {OUTPUT_FORMATS[kind].map((f) => (
                     <option key={f.value} value={f.value}>{f.label}</option>
@@ -105,7 +105,7 @@ export function GroupCard({ kind, items }: { kind: MediaKind; items: MediaItem[]
                 <button
                   onClick={() => removeItem(it.id)}
                   aria-label={`Quitar ${it.name}`}
-                  className="rounded p-1 text-muted hover:bg-line hover:text-ink"
+                  className="grid size-8 cursor-pointer place-items-center rounded text-ink-2 hover:bg-paper hover:text-ink"
                 >
                   <X size={14} />
                 </button>

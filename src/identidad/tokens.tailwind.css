@@ -1,0 +1,29 @@
+/* Generado por identidad/build.mjs (tokens v1.2.0). No editar a mano. Tailwind v4: @import después de "tailwindcss". */
+@theme {
+  --color-base: #0A0A0B;
+  --color-surface: #111113;
+  --color-elevated: #1A1A1E;
+  --color-inset: #060607;
+  --color-line: #232328;
+  --color-line-hi: #3A3A42;
+  --color-tx: #F2F1EC;
+  --color-tx-2: #9A9AA3;
+  --color-tx-3: #8B8B95;
+  --color-paper: #EDE8DC;
+  --color-sheet: #F6F3EA;
+  --color-ink: #111113;
+  --color-ink-2: #55534D;
+  --color-ink-line: #C9C4B6;
+  --color-green: #00FF41;
+  --color-amber: #FFB000;
+  --color-red: #FF2A1F;
+  --color-cobalt: #2B3BFF;
+  --color-green-ink: #0E5A4B;
+  --color-amber-ink: #7A4F00;
+  --color-red-ink: #B3150C;
+  --font-display: 'Archivo', sans-serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-jp: 'Zen Kaku Gothic New', 'Yu Gothic UI', 'Hiragino Sans', sans-serif;
+  --radius: 4px;
+}

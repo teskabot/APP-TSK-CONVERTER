@@ -146,9 +146,9 @@ FFMPEG="$(download_and_unpack \
     --disable-protocols \
     --enable-protocol=file,pipe \
     --disable-encoders \
-    --enable-encoder='pcm_*,flac,aac,alac,libopus,libmp3lame,libvorbis,mjpeg,png' \
+    --enable-encoder='pcm_*,flac,aac,alac,libopus,libmp3lame,libvorbis,mjpeg,png,rawvideo' \
     --disable-muxers \
-    --enable-muxer=wav,flac,mp3,ogg,opus,webm,matroska,ipod,mp4,mov,adts \
+    --enable-muxer=wav,flac,mp3,ogg,opus,webm,matroska,ipod,mp4,mov,adts,rawvideo \
     --enable-libopus \
     --enable-libmp3lame \
     --enable-libvorbis

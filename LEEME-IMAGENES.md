@@ -33,7 +33,11 @@ la imagen se vea igual en visores que ignoran EXIF. Un perfil ICC que no es RGB 
 ## Entradas especiales
 - **SVG**: se rasteriza con lado mayor entre 2048 y 8192 px (constantes `SVG_MIN_SIDE`/`SVG_MAX_SIDE`) y se avisa del tamaño.
 - **RAW** (CR2, NEF, ARW, DNG, RAF, ORF, RW2): revelado básico con `imagepipe`. **No se transfieren los metadatos EXIF** (se avisa).
-  Cuerpos de cámara no reconocidos dan "Formato no compatible".
+  Si la cámara no se reconoce (p. ej. CR3), se usa la foto JPEG más grande que trae el RAW y se avisa.
+- **WebP animado**: se toma el primer cuadro y se avisa.
+- **Todo lo demás** (PSD, JPEG XL, JPEG 2000, EXR, HDR, QOI, DDS, PCX, PPM, DPX...): lo decodifica FFmpeg
+  (`engine/universal.rs`), sin perfil ICC ni EXIF. Los archivos con extensión desconocida se reconocen por contenido.
+  En macOS hay que recompilar FFmpeg (`rawvideo` en `build-ffmpeg-macos.sh`); sin zlib ni libjxl quedan afuera EXR comprimido y JPEG XL.
 - **HEIC / AVIF**: solo entrada. 8 y 10 bits, con perfil ICC y EXIF. Para guardar, usa WEBP.
 
 ## HEIC y AVIF: siempre incluidos
@@ -65,6 +69,6 @@ Las pruebas de integración generan imágenes e inspeccionan los resultados con 
 ## Pendiente / decisiones abiertas
 - **AVIF** no está. `ravif` no puede incluir perfiles ICC: una foto Display P3 cambiaría de color en silencio, lo que
   rompe la promesa central de la app. Hace falta convertir a sRGB con un CMM antes de ofrecerlo.
-- RAW sin probar con archivos reales (no tenía muestras). WebP animado y TIFF multipágina no están soportados.
+- RAW sin probar con archivos reales (no tenía muestras). De un TIFF multipágina se toma la primera página.
 - `Cargo.toml`: quité `panic = "abort"` del perfil release. Una biblioteca de decodificación puede entrar en pánico con un
   archivo roto; con `abort` eso cerraría la app entera en vez de aislar el archivo (`catch_unwind` en `raster::convert`).

@@ -1,0 +1,42 @@
+/* Generado por identidad/build.mjs (tokens v1.2.0). No editar a mano. */
+:root {
+  --base: #0A0A0B;
+  --surface: #111113;
+  --elevated: #1A1A1E;
+  --inset: #060607;
+  --line: #232328;
+  --line-hi: #3A3A42;
+  --tx: #F2F1EC;
+  --tx-2: #9A9AA3;
+  --tx-3: #8B8B95;
+  --paper: #EDE8DC;
+  --sheet: #F6F3EA;
+  --ink: #111113;
+  --ink-2: #55534D;
+  --ink-line: #C9C4B6;
+  --green: #00FF41;
+  --amber: #FFB000;
+  --red: #FF2A1F;
+  --cobalt: #2B3BFF;
+  --green-ink: #0E5A4B;
+  --amber-ink: #7A4F00;
+  --red-ink: #B3150C;
+  --f-display: 'Archivo', 'Arial Narrow', sans-serif;
+  --f-ui: 'Geist', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --f-jp: 'Zen Kaku Gothic New', 'Yu Gothic UI', 'Hiragino Sans', sans-serif;
+  --r: 4px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --t-press: 40ms;
+  --t-micro: 100ms;
+  --t-panel: 220ms;
+}
+[data-producto="maketador"] { --prod: #2B3BFF; --prod-ink: #FFFFFF; }
+[data-producto="barras"] { --prod: #E9DFC7; --prod-ink: #111113; }
+[data-producto="doctorju"] { --prod: #E4FF3A; --prod-ink: #111113; }
+[data-producto="limpiaguarda"] { --prod: #4FD2E0; --prod-ink: #111113; }
+[data-producto="conversor"] { --prod: #0E5A4B; --prod-ink: #FFFFFF; }
+[data-producto="teskadl"] { --prod: #16C60C; --prod-ink: #111113; }
+[data-producto="flash"] { --prod: #FF5A36; --prod-ink: #111113; }
+[data-producto="retina"] { --prod: #B388FF; --prod-ink: #111113; }
+[data-producto="mix"] { --prod: #FF2BD6; --prod-ink: #111113; }

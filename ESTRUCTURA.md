@@ -25,4 +25,5 @@ conversor/
       │  └─ convert.rs         (pool Rayon + eventos de progreso + cancelar)
       └─ engine/
          ├─ raster.rs
+         ├─ universal.rs       (reconocer y decodificar por contenido con FFmpeg)
          └─ mod.rs             (convert_one: reparte a audio.rs o raster.rs)

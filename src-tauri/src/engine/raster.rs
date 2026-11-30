@@ -31,7 +31,7 @@ const JPEG_MAX_SIDE: u32 = 65535;
 const JPEG_EXIF_MAX: usize = 65_000; // un segmento APP1 no pasa de ~64 KB
 pub const RAW_EXT: &[&str] = &[
     "cr2", "crw", "nef", "nrw", "arw", "srf", "sr2", "dng", "raf", "orf", "rw2", "pef", "srw", "mrw", "erf",
-    "kdc", "dcr", "mef", "mos", "iiq", "3fr", "ari",
+    "kdc", "dcr", "mef", "mos", "iiq", "3fr", "ari", "cr3", "x3f", "rwl", "fff", "gpr",
 ];
 
 // ───────────────────────── Detección ─────────────────────────
@@ -50,6 +50,8 @@ pub enum Src {
     Tga,
     Svg,
     Raw,
+    /// Sin motor propio: lo decodifica FFmpeg (ver universal.rs).
+    Other,
 }
 
 impl Src {
@@ -71,6 +73,7 @@ impl Src {
             Src::Tga => "TGA",
             Src::Svg => "SVG",
             Src::Raw => "RAW",
+            Src::Other => "Otro",
         }
     }
 }
@@ -112,11 +115,17 @@ pub fn detect(path: &Path, ext: &str) -> Option<Src> {
         Some(Src::Ico)
     } else if ext == "tga" {
         Some(Src::Tga) // TGA no tiene firma al principio
-    } else if ext == "svg" {
+    } else if ext == "svg" || ext == "svgz" {
         Some(Src::Svg)
     } else {
         None
     }
+}
+
+/// Firma inconfundible de imagen: alcanza para aceptar un archivo sin extensión conocida.
+/// BMP e ICO quedan afuera porque su firma es demasiado corta (los confirma FFmpeg).
+pub fn has_strong_signature(path: &Path) -> bool {
+    detect(path, "").is_some_and(|s| !matches!(s, Src::Bmp | Src::Ico))
 }
 
 // ───────────────────────── Plan ─────────────────────────
@@ -507,10 +516,18 @@ fn raster_from_dynamic(img: image::DynamicImage) -> Raster {
     Raster { w, h, pix }
 }
 
-fn decode_webp(data: &[u8]) -> Result<Raster, ConvertError> {
+fn decode_webp(data: &[u8], notes: &mut Vec<String>) -> Result<Raster, ConvertError> {
     let feat = webp::BitstreamFeatures::new(data).ok_or(ConvertError::Corrupt)?;
     if feat.has_animation() {
-        return Err(ConvertError::Unsupported); // WebP animado: fuera de alcance
+        let anim = webp::AnimDecoder::new(data).decode().map_err(|_| ConvertError::Corrupt)?;
+        let f = anim.get_frame(0).ok_or(ConvertError::Corrupt)?;
+        let (w, h, px) = (f.width(), f.height(), f.get_image().to_vec());
+        notes.push("WEBP animado: se tomó el primer cuadro.".into());
+        return match px.len() / (w as usize * h as usize).max(1) {
+            4 => Ok(Raster { w, h, pix: Pix::Rgba8(px) }),
+            3 => Ok(Raster { w, h, pix: Pix::Rgb8(px) }),
+            _ => Err(ConvertError::Corrupt),
+        };
     }
     let img = webp::Decoder::new(data).decode().ok_or(ConvertError::Corrupt)?;
     let (w, h) = (img.width(), img.height());
@@ -526,8 +543,9 @@ fn decode_webp(data: &[u8]) -> Result<Raster, ConvertError> {
 fn decode_common(path: &Path, src: Src) -> Result<Decoded, ConvertError> {
     let data = std::fs::read(path)?;
     let meta = if src == Src::Tiff { tiff_meta(path) } else { container_meta(src, &data) };
+    let mut notes = Vec::new();
     let r = if src == Src::Webp {
-        decode_webp(&data)?
+        decode_webp(&data, &mut notes)?
     } else {
         let fmt = match src {
             Src::Png => image::ImageFormat::Png,
@@ -542,9 +560,18 @@ fn decode_common(path: &Path, src: Src) -> Result<Decoded, ConvertError> {
         let mut lim = image::io::Limits::default();
         lim.max_alloc = Some(4 << 30); // fotos grandes en 16 bits superan el límite por defecto
         rd.limits(lim);
-        raster_from_dynamic(rd.decode().map_err(map_img_err)?)
+        match rd.decode().map_err(map_img_err) {
+            Ok(img) => raster_from_dynamic(img),
+            // Variante que image-rs no conoce (TIFF CMYK o flotante, BMP raro...): la intenta FFmpeg.
+            Err(ConvertError::Unsupported) => {
+                let d = super::universal::decode_image(path)?;
+                notes.extend(d.notes);
+                d.r
+            }
+            Err(e) => return Err(e),
+        }
     };
-    Ok(Decoded { r, meta, notes: Vec::new() })
+    Ok(Decoded { r, meta, notes })
 }
 
 #[cfg(feature = "heic")]
@@ -663,7 +690,7 @@ fn decode_svg(path: &Path) -> Result<Decoded, ConvertError> {
 fn decode_raw(path: &Path, want16: bool) -> Result<Decoded, ConvertError> {
     let raw_err = |e: String| {
         let l = e.to_lowercase();
-        if l.contains("camera") || l.contains("upported") {
+        if l.contains("camera") || l.contains("upported") || l.contains("know how to decode") {
             ConvertError::Unsupported
         } else {
             ConvertError::Corrupt
@@ -692,11 +719,55 @@ fn decode_raw(path: &Path, want16: bool) -> Result<Decoded, ConvertError> {
     })
 }
 
+/// La foto JPEG más grande que la cámara guardó dentro del RAW.
+fn embedded_jpeg(path: &Path) -> Option<Decoded> {
+    let data = std::fs::read(path).ok()?;
+    let mut found: Vec<(u64, usize)> = data
+        .windows(3)
+        .enumerate()
+        .filter(|(_, b)| *b == [0xFF, 0xD8, 0xFF])
+        .filter_map(|(i, _)| {
+            let rd = image::io::Reader::with_format(std::io::Cursor::new(&data[i..]), image::ImageFormat::Jpeg);
+            let (w, h) = rd.into_dimensions().ok()?;
+            Some((w as u64 * h as u64, i))
+        })
+        .collect();
+    found.sort_by(|a, b| b.cmp(a));
+    let (i, img) = found.into_iter().find_map(|(_, i)| {
+        let rd = image::io::Reader::with_format(std::io::Cursor::new(&data[i..]), image::ImageFormat::Jpeg);
+        Some((i, rd.decode().ok()?))
+    })?;
+    let r = raster_from_dynamic(img);
+    let mut meta = container_meta(Src::Jpeg, &data[i..]);
+    if meta.exif.is_none() {
+        // La orientación suele estar en el contenedor: al inicio si es TIFF, en la caja CMT1 si es CR3.
+        let tiff = if data.starts_with(b"II*\0") || data.starts_with(b"MM\0*") {
+            Some(&data[..])
+        } else {
+            data.windows(4).position(|b| b == b"CMT1").map(|p| &data[p + 4..])
+        };
+        let o = tiff.map(exif_orientation).unwrap_or(1);
+        if (2..=8).contains(&o) {
+            meta.exif = Some(build_exif(&[], Some(o)));
+        }
+    }
+    let note = format!("No se pudo revelar este RAW: se usó la foto JPEG que trae adentro ({}×{} px).", r.w, r.h);
+    Some(Decoded { r, meta, notes: vec![note] })
+}
+
+fn decode_raw_or_preview(path: &Path, want16: bool) -> Result<Decoded, ConvertError> {
+    match decode_raw(path, want16) {
+        Err(ConvertError::Unsupported) => embedded_jpeg(path).ok_or(ConvertError::Unsupported),
+        r => r,
+    }
+}
+
 fn decode(path: &Path, src: Src, want16: bool) -> Result<Decoded, ConvertError> {
     let mut d = match src {
         Src::Heic | Src::Avif => decode_heic(path)?,
         Src::Svg => decode_svg(path)?,
-        Src::Raw => decode_raw(path, want16)?,
+        Src::Raw => decode_raw_or_preview(path, want16)?,
+        Src::Other => super::universal::decode_image(path)?,
         _ => decode_common(path, src)?,
     };
     if let Some(exif) = d.meta.exif.as_mut() {
@@ -1016,8 +1087,8 @@ pub fn convert(job: &JobSpec, target: &Path) -> Result<Outcome, ConvertError> {
     if !IMAGE_TARGETS.contains(&fmt) {
         return Err(ConvertError::Unsupported);
     }
-    // El escaneo solo entrega extensiones de imagen: si el contenido no encaja, está dañado.
-    let src = detect(src_path, &job.item.ext).ok_or(ConvertError::Corrupt)?;
+    // Sin firma conocida, lo intenta FFmpeg; si tampoco puede, el archivo está dañado.
+    let src = detect(src_path, &job.item.ext).unwrap_or(Src::Other);
     let src_len = std::fs::metadata(src_path)?.len();
     let tmp = partial_path(target);
 

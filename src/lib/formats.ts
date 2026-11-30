@@ -34,7 +34,7 @@ export const PRESETS: { value: QualityPreset; label: string }[] = [
 ];
 
 export const SUPPORTED_SUMMARY = {
-  image: "JPEG, PNG, HEIC, AVIF, WEBP, TIFF, GIF, BMP, SVG, RAW…",
+  image: "JPEG, PNG, HEIC, AVIF, WEBP, TIFF, GIF, BMP, SVG, PSD, JXL, EXR, RAW…",
   audio: "MP3, WAV, FLAC, M4A, AAC, OGG, AIFF, WMA… y audio de cualquier video",
 };
 

@@ -2,11 +2,11 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
-  Conflict, ConvertRequest, JobSpec, MediaItem, ProgressEvent, SystemInfo,
+  Conflict, ConvertRequest, JobSpec, ProgressEvent, ScanResult, SystemInfo,
 } from "../types";
 
 export const getSystemInfo = () => invoke<SystemInfo>("get_system_info");
-export const scanPaths = (paths: string[]) => invoke<MediaItem[]>("scan_paths", { paths });
+export const scanPaths = (paths: string[]) => invoke<ScanResult>("scan_paths", { paths });
 export const checkConflicts = (jobs: JobSpec[], outputDir: string) =>
   invoke<Conflict[]>("check_conflicts", { jobs, outputDir });
 export const cancelConversion = () => invoke<void>("cancel_conversion");
